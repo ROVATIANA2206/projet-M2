@@ -1,0 +1,60 @@
+python manage.py createsuperuserwithrole --username=admin --email=admin@gmail.com --password=admin
+
+
+deactivate
+env\Scripts\activate
+
+
+
+
+BOLT , google stitch
+
+
+
+
+
+run etl automatiquement
+
+Worker (pool=solo) :
+
+
+python -m celery -A mines_reporting worker --loglevel=info --pool=solo --concurrency=1
+
+Beat :
+
+python -m celery -A mines_reporting beat --loglevel=info
+
+
+verifications tous les minutes de l'ETL
+from celery.schedules import crontab
+
+CELERY_BROKER_URL = config("CELERY_BROKER_URL", default="redis://localhost:6379/0")
+CELERY_RESULT_BACKEND = config("CELERY_RESULT_BACKEND", default="redis://localhost:6379/1")
+
+# Optionnel : contrôle du fuseau horaire de Celery pour qu'il suive Django
+CELERY_TIMEZONE = "Indian/Antananarivo"
+CELERY_ENABLE_UTC = False  # cohérent avec USE_TZ et TIME_ZONE si tu veux travailler en local
+
+CELERY_BEAT_SCHEDULE = {
+    'check-and-run-etl-every-minute': {
+        'task': 'warehouse_app.tasks.check_and_run_etl',
+        'schedule': crontab(minute='*/1'),  # toutes les minutes
+    },
+}
+
+
+
+
+
+tous les jours a 2h du matin
+
+# Celery
+CELERY_BROKER_URL = config("CELERY_BROKER_URL", default="redis://localhost:6379/0")
+CELERY_RESULT_BACKEND = config("CELERY_RESULT_BACKEND", default="redis://localhost:6379/1")
+CELERY_BEAT_SCHEDULE = {
+    # Vérifie et exécute ETL incrémental chaque jour à 2h
+    'daily-check-and-run-etl': {
+        'task': 'warehouse_app.tasks.check_and_run_etl',
+        'schedule': crontab(hour=2, minute=0),
+    },
+}

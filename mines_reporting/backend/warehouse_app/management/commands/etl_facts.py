@@ -1,0 +1,136 @@
+from django.core.management.base import BaseCommand
+from django.db import connections
+from warehouse_app.models import (
+    DimTemps, DimProduit, DimLP, DimSociete, DimDirection,
+    DimPermis, DimLieu,
+    FactExportation, FactOrdreVersement, FactRevenu
+)
+
+from datetime import date
+
+
+def get_or_create_temps(date_val):
+    if not date_val:
+        return None
+    jour = date_val.day
+    mois = date_val.month
+    trimestre = (mois - 1) // 3 + 1
+    annee = date_val.year
+    obj, created = DimTemps.objects.get_or_create(
+        date_key=date_val,
+        defaults={'jour': jour, 'mois': mois, 'trimestre': trimestre, 'annee': annee}
+    )
+    return obj
+
+
+class Command(BaseCommand):
+    help = "🚀 ETL pour remplir les faits (exportation, OV, revenu)"
+
+    def handle(self, *args, **options):
+        self.stdout.write("🚀 Début du chargement des Faits...")
+
+        try:
+            cdc_cursor = connections['cdc_db'].cursor()
+            ov_cursor = connections['cdc_ov'].cursor()
+
+            # --------------------------------------------
+            # 1️⃣ FACT EXPORTATION (depuis ancien_lp)
+            # --------------------------------------------
+            cdc_cursor.execute("""
+                SELECT date_creation, nom_substance, id_lp, id_societe, id_direction, quantite, 1000.0 AS valeur, 'USD' AS devise
+                FROM ancien_lp
+                WHERE date_creation IS NOT NULL AND nom_substance IS NOT NULL
+            """)
+            rows = cdc_cursor.fetchall()
+
+            for row in rows:
+                date_creation, nom_substance, id_lp, id_societe, id_direction, quantite, valeur, devise = row
+
+                temps = get_or_create_temps(date_creation)
+                produit = DimProduit.objects.filter(nom_substance=nom_substance).first()
+                lp = DimLP.objects.filter(id_lp=id_lp).first()
+                societe = DimSociete.objects.filter(id_societe=id_societe).first()
+                direction = DimDirection.objects.filter(id_direction=id_direction).first()
+
+                if all([temps, produit, lp, societe, direction]):
+                    FactExportation.objects.create(
+                        temps=temps,
+                        produit=produit,
+                        lp=lp,
+                        societe=societe,
+                        direction=direction,
+                        quantite=quantite or 0,
+                        valeur=valeur or 0,
+                        devise=devise
+                    )
+
+            self.stdout.write(f"✅ Exportations : {len(rows)} lignes insérées")
+
+            # --------------------------------------------
+            # 2️⃣ FACT ORDRE VERSEMENT
+            # --------------------------------------------
+            ov_cursor.execute("""
+                SELECT date_emission, id_direction, id_lp, categorie_societe
+                FROM ordre_versement
+                WHERE date_emission IS NOT NULL
+            """)
+            rows = ov_cursor.fetchall()
+
+            for row in rows:
+                date_emission, id_direction, id_lp, categorie_societe = row
+
+                temps = get_or_create_temps(date_emission)
+                direction = DimDirection.objects.filter(id_direction=id_direction).first()
+                lp = DimLP.objects.filter(id_lp=id_lp).first()
+
+                if temps and direction and lp:
+                    FactOrdreVersement.objects.create(
+                        temps=temps,
+                        direction=direction,
+                        lp=lp,
+                        montant=1000,  # placeholder si pas de valeur dans la table
+                        type_lp=lp.type_lp if lp else "N/A",
+                        categorie_societe=categorie_societe
+                    )
+
+            self.stdout.write(f"✅ Ordres de Versement : {len(rows)} lignes insérées")
+
+            # --------------------------------------------
+            # 3️⃣ FACT REVENUS
+            # --------------------------------------------
+            ov_cursor.execute("""
+                SELECT date_insert, quantite, assiette, ristourne, redevance, nom_substance, id_ov, nom_region, nom_commune
+                FROM revenu
+                WHERE date_insert IS NOT NULL
+            """)
+            rows = ov_cursor.fetchall()
+
+            for row in rows:
+                date_insert, quantite, assiette, ristourne, redevance, nom_substance, id_ov, nom_region, nom_commune = row
+
+                temps = get_or_create_temps(date_insert)
+                produit = DimProduit.objects.filter(nom_substance=nom_substance).first()
+                lieu = DimLieu.objects.filter(region=nom_region, commune=nom_commune).first()
+                permis = DimPermis.objects.first()  # à remplacer par un mapping réel si disponible
+
+                if not all([temps, produit, lp, societe, direction]):
+                    print(f"[SKIP] Ligne ignorée : produit={produit}, lp={lp}, societe={societe}, direction={direction}")
+                    continue
+                FactExportation.objects.create(
+
+                        temps=temps,
+                        produit=produit,
+                        lieu=lieu,
+                        permis=permis,
+                        quantite=quantite or 0,
+                        assiette=assiette or 0,
+                        ristourne=ristourne or 0,
+                        redevance=redevance or 0
+                    )
+
+            self.stdout.write(f"✅ Revenus : {len(rows)} lignes insérées")
+
+            self.stdout.write(self.style.SUCCESS("🎉 Faits chargés avec succès."))
+
+        except Exception as e:
+            self.stderr.write(self.style.ERROR(f"❌ Erreur ETL Faits : {e}"))

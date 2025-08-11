@@ -1,0 +1,341 @@
+import { useState } from "react";
+
+export default function LoginRegister() {
+  const [isRightPanelActive, setIsRightPanelActive] = useState(false);
+  const [loginForm, setLoginForm] = useState({ username: "", password: "" });
+  const [registerForm, setRegisterForm] = useState({
+    username: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
+    contact: "",
+    role: "agent",
+  });
+  const [loginError, setLoginError] = useState("");
+  const [registerError, setRegisterError] = useState("");
+  const [registerSuccess, setRegisterSuccess] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleLoginChange = (e) => {
+    setLoginForm({ ...loginForm, [e.target.name]: e.target.value });
+  };
+
+  const handleRegisterChange = (e) => {
+    setRegisterForm({ ...registerForm, [e.target.name]: e.target.value });
+  };
+
+  const handleLoginSubmit = async (e) => {
+    e.preventDefault();
+    setLoginError("");
+    setIsLoading(true);
+
+    // Simulation d'une requête API
+    await new Promise(resolve => setTimeout(resolve, 1000));
+
+    try {
+      // Simulation de la logique d'authentification
+      if (loginForm.username === "admin" && loginForm.password === "password") {
+        alert("Connexion réussie ! Redirection vers le tableau de bord...");
+      } else {
+        setLoginError("Identifiants invalides.");
+      }
+    } catch {
+      setLoginError("Erreur de connexion au serveur.");
+    }
+    
+    setIsLoading(false);
+  };
+
+  const handleRegisterSubmit = async (e) => {
+    e.preventDefault();
+    setRegisterError("");
+    setRegisterSuccess("");
+    setIsLoading(true);
+
+    if (registerForm.password !== registerForm.confirmPassword) {
+      setRegisterError("Les mots de passe ne correspondent pas.");
+      setIsLoading(false);
+      return;
+    }
+
+    // Simulation d'une requête API
+    await new Promise(resolve => setTimeout(resolve, 1000));
+
+    try {
+      setRegisterSuccess("Compte créé ! Un administrateur doit le valider avant connexion.");
+      setRegisterForm({
+        username: "",
+        email: "",
+        password: "",
+        confirmPassword: "",
+        contact: "",
+        role: "agent",
+      });
+
+      setTimeout(() => setIsRightPanelActive(false), 2000);
+    } catch {
+      setRegisterError("Erreur de connexion au serveur.");
+    }
+    
+    setIsLoading(false);
+  };
+
+  const SocialButton = ({ icon, label }) => (
+    <button className="w-12 h-12 border-2 border-gray-200 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-50 hover:border-gray-300 transition-all duration-300 transform hover:scale-110 active:scale-95">
+      <span className="text-lg">{icon}</span>
+    </button>
+  );
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-blue-50 to-indigo-100 flex items-center justify-center p-4">
+      <div className={`relative bg-white rounded-3xl shadow-2xl overflow-hidden w-full max-w-5xl min-h-[600px] transition-all duration-1000 ease-in-out ${isRightPanelActive ? 'shadow-green-200' : 'shadow-blue-200'}`}>
+        
+        {/* Formulaire de connexion */}
+        <div className={`absolute top-0 left-0 w-1/2 h-full transition-all duration-700 ease-in-out z-20 ${isRightPanelActive ? 'transform translate-x-full opacity-0' : 'opacity-100'}`}>
+          <div className="bg-white h-full flex flex-col justify-center items-center px-12 py-8">
+            <div className="w-full max-w-sm">
+              <h1 className="text-4xl font-bold mb-3 text-gray-800 text-center">Connexion</h1>
+              <p className="text-gray-600 text-center mb-8">Heureux de vous revoir !</p>
+              
+              <div className="flex justify-center space-x-4 mb-6">
+                <SocialButton icon="📘" label="Facebook" />
+                <SocialButton icon="🔍" label="Google" />
+                <SocialButton icon="💼" label="LinkedIn" />
+              </div>
+              
+              <div className="relative mb-6">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-gray-300"></div>
+                </div>
+                <div className="relative flex justify-center text-sm">
+                  <span className="px-2 bg-white text-gray-500">ou utilisez votre compte</span>
+                </div>
+              </div>
+              
+              {loginError && (
+                <div className="w-full mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm animate-pulse">
+                  {loginError}
+                </div>
+              )}
+              
+              <div className="space-y-4">
+                <div className="relative">
+                  <input
+                    type="text"
+                    name="username"
+                    placeholder="Nom d'utilisateur"
+                    value={loginForm.username}
+                    onChange={handleLoginChange}
+                    className="w-full bg-gray-50 border-2 border-gray-200 p-4 rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white transition-all duration-300"
+                    required
+                  />
+                </div>
+                
+                <div className="relative">
+                  <input
+                    type="password"
+                    name="password"
+                    placeholder="Mot de passe"
+                    value={loginForm.password}
+                    onChange={handleLoginChange}
+                    className="w-full bg-gray-50 border-2 border-gray-200 p-4 rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white transition-all duration-300"
+                    required
+                  />
+                </div>
+                
+                <div className="text-right">
+                  <a href="#" className="text-sm text-blue-600 hover:text-blue-800 transition-colors">
+                    Mot de passe oublié ?
+                  </a>
+                </div>
+                
+                <button
+                  onClick={handleLoginSubmit}
+                  disabled={isLoading}
+                  className={`w-full py-4 rounded-xl font-semibold text-white transition-all duration-300 transform hover:scale-105 active:scale-95 ${
+                    isLoading 
+                      ? 'bg-gray-400 cursor-not-allowed' 
+                      : 'bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-lg hover:shadow-xl'
+                  }`}
+                >
+                  {isLoading ? (
+                    <span className="flex items-center justify-center">
+                      <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Connexion...
+                    </span>
+                  ) : 'Se connecter'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Formulaire d'inscription */}
+        <div className={`absolute top-0 left-0 w-1/2 h-full transition-all duration-700 ease-in-out z-10 ${isRightPanelActive ? 'transform translate-x-full opacity-100 z-50' : 'opacity-0'}`}>
+          <div className="bg-white h-full flex flex-col justify-center items-center px-12 py-8">
+            <div className="w-full max-w-sm">
+              <h1 className="text-4xl font-bold mb-3 text-gray-800 text-center">Inscription</h1>
+              <p className="text-gray-600 text-center mb-6">Créez votre compte</p>
+              
+              <div className="flex justify-center space-x-4 mb-6">
+                <SocialButton icon="📘" label="Facebook" />
+                <SocialButton icon="🔍" label="Google" />
+                <SocialButton icon="💼" label="LinkedIn" />
+              </div>
+              
+              <div className="relative mb-6">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-gray-300"></div>
+                </div>
+                <div className="relative flex justify-center text-sm">
+                  <span className="px-2 bg-white text-gray-500">ou créez votre compte</span>
+                </div>
+              </div>
+              
+              {registerError && (
+                <div className="w-full mb-3 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm animate-pulse">
+                  {registerError}
+                </div>
+              )}
+              
+              {registerSuccess && (
+                <div className="w-full mb-3 p-3 bg-green-50 border border-green-200 text-green-700 rounded-lg text-sm animate-pulse">
+                  {registerSuccess}
+                </div>
+              )}
+              
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    name="username"
+                    placeholder="Nom d'utilisateur"
+                    value={registerForm.username}
+                    onChange={handleRegisterChange}
+                    className="bg-gray-50 border-2 border-gray-200 p-3 rounded-xl focus:outline-none focus:border-green-500 focus:bg-white transition-all duration-300 text-sm"
+                    required
+                  />
+                  
+                  <input
+                    type="email"
+                    name="email"
+                    placeholder="Email"
+                    value={registerForm.email}
+                    onChange={handleRegisterChange}
+                    className="bg-gray-50 border-2 border-gray-200 p-3 rounded-xl focus:outline-none focus:border-green-500 focus:bg-white transition-all duration-300 text-sm"
+                    required
+                  />
+                </div>
+                
+                <div className="grid grid-cols-2 gap-3">
+                  <input
+                    type="password"
+                    name="password"
+                    placeholder="Mot de passe"
+                    value={registerForm.password}
+                    onChange={handleRegisterChange}
+                    className="bg-gray-50 border-2 border-gray-200 p-3 rounded-xl focus:outline-none focus:border-green-500 focus:bg-white transition-all duration-300 text-sm"
+                    required
+                  />
+                  
+                  <input
+                    type="password"
+                    name="confirmPassword"
+                    placeholder="Confirmer"
+                    value={registerForm.confirmPassword}
+                    onChange={handleRegisterChange}
+                    className="bg-gray-50 border-2 border-gray-200 p-3 rounded-xl focus:outline-none focus:border-green-500 focus:bg-white transition-all duration-300 text-sm"
+                    required
+                  />
+                </div>
+                
+                <input
+                  type="text"
+                  name="contact"
+                  placeholder="Contact (facultatif)"
+                  value={registerForm.contact}
+                  onChange={handleRegisterChange}
+                  className="w-full bg-gray-50 border-2 border-gray-200 p-3 rounded-xl focus:outline-none focus:border-green-500 focus:bg-white transition-all duration-300 text-sm"
+                />
+                
+                <select
+                  name="role"
+                  value={registerForm.role}
+                  onChange={handleRegisterChange}
+                  className="w-full bg-gray-50 border-2 border-gray-200 p-3 rounded-xl focus:outline-none focus:border-green-500 focus:bg-white transition-all duration-300 text-sm"
+                >
+                  <option value="agent">Agent</option>
+                  <option value="analyste">Analyste</option>
+                </select>
+                
+                <button
+                  onClick={handleRegisterSubmit}
+                  disabled={isLoading}
+                  className={`w-full py-4 rounded-xl font-semibold text-white transition-all duration-300 transform hover:scale-105 active:scale-95 ${
+                    isLoading 
+                      ? 'bg-gray-400 cursor-not-allowed' 
+                      : 'bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 shadow-lg hover:shadow-xl'
+                  }`}
+                >
+                  {isLoading ? (
+                    <span className="flex items-center justify-center">
+                      <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Inscription...
+                    </span>
+                  ) : 'S\'inscrire'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Overlay avec panneaux coulissants */}
+        <div className={`absolute top-0 left-1/2 w-1/2 h-full overflow-hidden transition-all duration-700 ease-in-out z-100 ${isRightPanelActive ? 'transform -translate-x-full' : ''}`}>
+          <div className={`relative left-[-100%] h-full w-[200%] transition-all duration-700 ease-in-out ${isRightPanelActive ? 'transform translate-x-1/2' : 'transform translate-x-0'}`}>
+            <div className={`absolute inset-0 transition-all duration-700 ${isRightPanelActive ? 'bg-gradient-to-br from-green-500 via-green-600 to-emerald-600' : 'bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-600'}`}></div>
+            
+            {/* Panneau gauche */}
+            <div className={`absolute top-0 flex flex-col justify-center items-center px-10 text-center h-full w-1/2 text-white transition-all duration-700 ease-in-out ${isRightPanelActive ? 'transform translate-x-0' : 'transform -translate-x-1/5'}`}>
+              <div className="transform transition-all duration-700 hover:scale-105">
+                <div className="text-6xl mb-6">👋</div>
+                <h1 className="text-3xl font-bold mb-6">Content de vous revoir !</h1>
+                <p className="text-lg mb-8 leading-relaxed opacity-90">
+                  Connectez-vous pour accéder à votre espace personnel et profiter de toutes nos fonctionnalités.
+                </p>
+                <button
+                  onClick={() => setIsRightPanelActive(false)}
+                  className="bg-transparent border-2 border-white text-white py-4 px-8 rounded-full font-semibold text-sm uppercase tracking-wide hover:bg-white hover:text-blue-600 transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-lg hover:shadow-xl"
+                >
+                  Se connecter
+                </button>
+              </div>
+            </div>
+            
+            {/* Panneau droit */}
+            <div className={`absolute top-0 right-0 flex flex-col justify-center items-center px-10 text-center h-full w-1/2 text-white transition-all duration-700 ease-in-out ${isRightPanelActive ? 'transform translate-x-1/5' : 'transform translate-x-0'}`}>
+              <div className="transform transition-all duration-700 hover:scale-105">
+                <div className="text-6xl mb-6">🚀</div>
+                <h1 className="text-3xl font-bold mb-6">Bienvenue !</h1>
+                <p className="text-lg mb-8 leading-relaxed opacity-90">
+                  Rejoignez notre communauté et découvrez un monde de possibilités qui vous attendent.
+                </p>
+                <button
+                  onClick={() => setIsRightPanelActive(true)}
+                  className="bg-transparent border-2 border-white text-white py-4 px-8 rounded-full font-semibold text-sm uppercase tracking-wide hover:bg-white hover:text-green-600 transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-lg hover:shadow-xl"
+                >
+                  S'inscrire
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

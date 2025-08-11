@@ -1,0 +1,9 @@
+django
+djangorestframework
+mongoengine
+dnspython
+pandas
+reportlab
+weasyprint
+python-decouple
+drf-yasg
